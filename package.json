@@ -11,8 +11,9 @@
   "type": "module",
   "main": "index.ts",
   "scripts": {
-    "test": "run test",
-    "dev": "node index.ts"
+    "dev": "node index.ts",
+    "start": "node index.ts",
+    "build": "tsc --noEmit"
   },
   "dependencies": {
     "cors": "^2.8.6",
