@@ -1,0 +1,27 @@
+{
+  "name": "suli",
+  "version": "1.0.0",
+  "description": "api to teach classmates",
+  "repository": {
+    "type": "git",
+    "url": "classmateGrades"
+  },
+  "license": "ISC",
+  "author": "Arnold Kocsis",
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "test": "run test",
+    "dev": "node index.ts"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
