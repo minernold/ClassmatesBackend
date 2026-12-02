@@ -7,9 +7,10 @@ import { connectToMongoDB } from "./lib/Mongodb.ts";
 const app: Express = express();
 const port = 3000;
 app.use(cors());
+app.use(express.json());
 
 const client: MongoClient | undefined = await connectToMongoDB();
-const classmates = client && client.db("suli").collection("classmates");
+const classmates = client && (await client.db("suli").collection("classmates"));
 
 app.get("/classmates", async (request, response) => {
   const data = await classmates?.find().toArray();
@@ -19,12 +20,15 @@ app.get("/classmates", async (request, response) => {
 app.post("/addstudent", async (req: Request, res: Response) => {
   let data;
   try {
-    data = req.body.json();
+    data = req.body;
     const result = await classmates?.insertOne(data);
-    res.status(201).json({ _id: result?.insertedId, ...req.body });
+    res.status(201).json({ _id: result?.insertedId, ...data });
   } catch (error) {
-    res.send("Error while adding student: " + error);
-    return;
+    console.error(error);
+    res.status(500).json({
+      error:
+        error instanceof Error ? error.message : "Failed to upload student",
+    });
   }
 });
 
