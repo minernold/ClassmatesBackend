@@ -16,16 +16,16 @@ app.get("/classmates", async (request, response) => {
   response.send(data);
 });
 
-app.post("/addstudent", (req: Request, res: Response) => {
+app.post("/addstudent", async (req: Request, res: Response) => {
   let data;
   try {
     data = req.body.json();
+    const result = await classmates?.insertOne(data);
+    res.status(201).json({ _id: result?.insertedId, ...req.body });
   } catch (error) {
     res.send("Error while adding student: " + error);
     return;
   }
-
-  console.log(data);
 });
 
 app.listen(port);
