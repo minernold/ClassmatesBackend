@@ -3,33 +3,44 @@ import type Student from "./types/Student.ts";
 import { MongoClient } from "mongodb";
 import cors from "cors";
 import { connectToMongoDB } from "./lib/Mongodb.ts";
+import Auth from "./lib/Auth.ts";
 
 const app: Express = express();
 const port = 3000;
 app.use(cors());
 app.use(express.json());
 
+//database connection
 const client: MongoClient | undefined = await connectToMongoDB();
 const classmates = client && (await client.db("suli").collection("classmates"));
 
-app.get("/classmates", async (request, response) => {
+//Send classmates from database on /classmates request with auth
+app.get("/classmates", Auth.Authorization, async (request, response) => {
   const data = await classmates?.find().toArray();
   response.send(data);
 });
 
-app.post("/addstudent", async (req: Request, res: Response) => {
-  let data;
-  try {
-    data = req.body;
-    const result = await classmates?.insertOne(data);
-    res.status(201).json({ _id: result?.insertedId, ...data });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      error:
-        error instanceof Error ? error.message : "Failed to upload student",
-    });
-  }
-});
+//Set new record for database (if it didnt exist before) with auth
+app.post(
+  "/addstudent",
+  Auth.Authorization,
+  async (req: Request, res: Response) => {
+    let data;
 
+    try {
+      data = req.body;
+      if ((await classmates?.findOne(data)) != undefined) return;
+      const result = await classmates?.insertOne(data);
+      res.status(201).json({ _id: result?.insertedId, ...data });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({
+        error:
+          error instanceof Error ? error.message : "Failed to upload student",
+      });
+    }
+  },
+);
+
+//Start app
 app.listen(port);
