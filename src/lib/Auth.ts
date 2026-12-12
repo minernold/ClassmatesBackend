@@ -3,7 +3,7 @@ import type { Collection, Document } from "mongodb";
 import bcrypt from "bcrypt";
 
 export default class Auth {
-  private static SaltRounds: number = 10;
+  private static SaltRounds: number = 12;
 
   static Authorization(req: Request, res: Response, next: NextFunction) {
     const secret = process.env.SECRET_KEY;
