@@ -13,6 +13,7 @@ app.use(express.json());
 //database connection
 const client: MongoClient | undefined = await connectToMongoDB();
 const classmates = client && (await client.db("suli").collection("classmates"));
+const users = client && (await client.db("suli").collection("users"));
 
 //Send classmates from database on /classmates request with auth
 app.get("/classmates", Auth.Authorization, async (request, response) => {
@@ -41,6 +42,11 @@ app.post(
     }
   },
 );
+
+//Register a new user
+app.post("/register", Auth.Authorization, async (req, res) => {
+  Auth.Register(req, res, users);
+});
 
 //Start app
 app.listen(port);
