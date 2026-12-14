@@ -44,8 +44,13 @@ app.post(
 );
 
 //Register a new user
-app.post("/register", Auth.Authorization, async (req, res) => {
+app.post("/register", async (req, res) => {
   Auth.Register(req, res, users);
+});
+
+//Login for existing users
+app.post("/login", async (req, res) => {
+  Auth.Login(req, res, users);
 });
 
 //Start app
