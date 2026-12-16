@@ -51,11 +51,12 @@ export default class Auth {
           .status(401)
           .json({ error: "Unauthorized, email or password doesn't exist!" });
 
-      const token: string = jwt.sign(
-        { userId: user._id.toString() },
-        Auth.secretKey,
-        { expiresIn: "1d" },
+      const token: string | undefined = Auth.CreateJWTToken(
+        user._id.toString() ?? "",
       );
+      if (!token)
+        return res.status(401).json({ error: "Server failed to create token" });
+
       return res.cookie("token", token, { httpOnly: true, sameSite: "lax" });
     } catch (error) {
       //Error handling
@@ -95,5 +96,13 @@ export default class Auth {
   static async PasswordHashing(password: string): Promise<string> {
     const hashed = await bcrypt.hash(password, Auth.SaltRounds);
     return hashed;
+  }
+
+  static CreateJWTToken(userId: string) {
+    if (typeof userId == "string" || !Auth.secretKey) return;
+    const token: string = jwt.sign({ userId: userId }, Auth.secretKey, {
+      expiresIn: "1d",
+    });
+    return token;
   }
 }
