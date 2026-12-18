@@ -2,3 +2,4 @@ node_modules
 apis.local.env
 test.html
 .DS_Store
+dist

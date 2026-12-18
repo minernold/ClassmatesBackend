@@ -1,15 +1,22 @@
 import express, { type Express, type Request, type Response } from "express";
-import type Student from "./types/Student.ts";
-import { MongoClient } from "mongodb";
+import cookieParser from "cookie-parser";
 import cors from "cors";
+import { MongoClient } from "mongodb";
+import type Student from "./types/Student.ts";
 import { connectToMongoDB } from "./lib/Mongodb.ts";
 import Auth from "./lib/Auth.ts";
 import ProfileController from "./controllers/ProfileController.ts";
 
 const app: Express = express();
 const port = 3000;
-app.use(cors());
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || "http://127.0.0.1:5500",
+    credentials: true,
+  }),
+);
 app.use(express.json());
+app.use(cookieParser());
 
 //database connection
 const client: MongoClient | undefined = await connectToMongoDB();
@@ -26,8 +33,8 @@ app.post("/login", async (req, res) => {
   Auth.Login(req, res, users);
 });
 
-app.get("/user/:username", Auth.Authorization, async (req, res) => {
-  ProfileController.GetUserByName(req, res, users);
+app.get("/users/:username", Auth.Authorization, async (req, res) => {
+  await ProfileController.GetUserByName(req, res, users);
 });
 
 //Start app

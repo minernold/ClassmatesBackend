@@ -7,16 +7,15 @@ export default class Auth {
   private static SaltRounds: number = 12;
   private static readonly secretKey = process.env.SECRET_KEY;
 
-  //Verify JSON token provided
+  //Verify JWT token provided
   static Authorization(req: Request, res: Response, next: NextFunction) {
     if (!Auth.secretKey)
       return res.status(500).json({ error: "Incorrect server configuration" });
 
-    const [scheme, token] = req.cookies.split(" ") ?? [];
-    if (scheme != "Bearer" || !token)
-      return res.status(401).json({ error: "Unauthorized" });
-
     try {
+      const token = req.cookies.token;
+      console.log(token);
+      if (!token) return res.status(401).json({ error: "Unauthorized" });
       res.locals.user = jwt.verify(token, Auth.secretKey, {
         algorithms: ["HS256"],
         ignoreExpiration: false,
@@ -33,7 +32,6 @@ export default class Auth {
     res: Response,
     users: Collection<Document> | undefined,
   ) {
-    //if credentials are incorrect return
     if (!Auth.secretKey || !users)
       return res.status(500).json({ error: "Incorrect server configuration" });
 
@@ -51,13 +49,19 @@ export default class Auth {
           .status(401)
           .json({ error: "Unauthorized, email or password doesn't exist!" });
 
-      const token: string | undefined = Auth.CreateJWTToken(
+      const token: string | Error = Auth.CreateJWTToken(
         user._id.toString() ?? "",
       );
-      if (!token)
-        return res.status(401).json({ error: "Server failed to create token" });
+      if (!token || token instanceof Error)
+        return res
+          .status(401)
+          .json({ error: "Server failed to create token, try to login again" });
 
-      return res.cookie("token", token, { httpOnly: true, sameSite: "lax" });
+      res
+        .cookie("token", token, { httpOnly: true, sameSite: "lax" })
+        .status(200)
+        .json({ ok: true });
+      return;
     } catch (error) {
       //Error handling
       console.error(
@@ -99,9 +103,11 @@ export default class Auth {
   }
 
   static CreateJWTToken(userId: string) {
-    if (typeof userId == "string" || !Auth.secretKey) return;
+    if (typeof userId != "string" || !Auth.secretKey)
+      return new Error("UserId is not a string");
     const token: string = jwt.sign({ userId: userId }, Auth.secretKey, {
       expiresIn: "1d",
+      algorithm: "HS256",
     });
     return token;
   }
