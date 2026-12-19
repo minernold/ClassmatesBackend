@@ -2,12 +2,13 @@ import { type Request, type Response, type NextFunction, json } from "express";
 import type { Collection, Document } from "mongodb";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import type User from "../types/User.ts";
 
 export default class Auth {
   private static SaltRounds: number = 12;
   private static readonly secretKey = process.env.SECRET_KEY;
 
-  //Verify JWT token provided
+  //JWT TOKEN VERIFICATION
   static Authorization(req: Request, res: Response, next: NextFunction) {
     if (!Auth.secretKey)
       return res.status(500).json({ error: "Incorrect server configuration" });
@@ -27,10 +28,11 @@ export default class Auth {
     next();
   }
 
+  //LOGIN
   static async Login(
     req: Request,
     res: Response,
-    users: Collection<Document> | undefined,
+    users: Collection<User> | undefined,
   ) {
     if (!Auth.secretKey || !users)
       return res.status(500).json({ error: "Incorrect server configuration" });
@@ -44,7 +46,7 @@ export default class Auth {
       }
 
       const user = await users?.findOne({ email });
-      if (!user || !(await bcrypt.compare(password, user.password)))
+      if (!user || !(await bcrypt.compare(password, user.password!)))
         return res
           .status(401)
           .json({ error: "Unauthorized, email or password doesn't exist!" });
@@ -59,7 +61,7 @@ export default class Auth {
 
       res
         .cookie("token", token, { httpOnly: true, sameSite: "lax" })
-        .status(200)
+        .status(202)
         .json({ ok: true });
       return;
     } catch (error) {
@@ -73,20 +75,43 @@ export default class Auth {
     }
   }
 
+  //REGISTRATION
   static async Register(
     req: Request,
     res: Response,
-    users: Collection<Document> | undefined,
+    users: Collection<User> | undefined,
   ) {
-    try {
-      const email: string = req.body.email;
-      if (!email.includes("@") || !email.includes("."))
-        throw new Error("Incorrect email!");
-      if ((await users?.findOne({ email: email })) != undefined)
-        throw new Error("This email is already registered!");
+    if (!users)
+      return res
+        .status(500)
+        .json({ error: "Something went wrong on the server." });
 
-      const password = await Auth.PasswordHashing(req.body.password);
-      await users?.insertOne({ email: email, password: password });
+    let { email, password, username, birthDate } = req.body;
+
+    if (!email.includes("@") || !email.includes("."))
+      return res.status(400).json({ error: "This email doesn't exist!" });
+
+    if ((await users?.findOne({ email: email })) != undefined)
+      return res
+        .status(403)
+        .json({ error: "This email is already registered!" });
+
+    if (await this.CheckUsername(users, username))
+      return res.status(406).json({ error: "Username already exists." });
+
+    if (String(password).length < 6)
+      return res
+        .status(406)
+        .json({ error: "Password should be atleast 6 characters long." });
+
+    password = await Auth.PasswordHashing(req.body.password);
+    try {
+      await users?.insertOne({
+        email: email,
+        password: password,
+        username: username,
+        birthDate: birthDate,
+      });
       res.json(201);
     } catch (error) {
       console.error(error);
@@ -97,11 +122,22 @@ export default class Auth {
     }
   }
 
+  //CHECK IF USER EXISTS
+  static async CheckUsername(
+    users: Collection<User>,
+    searchedUsername: string,
+  ): Promise<boolean> {
+    const user = await users.findOne({ username: searchedUsername });
+    return user ? true : false;
+  }
+
+  //PASSWORD HASHING
   static async PasswordHashing(password: string): Promise<string> {
     const hashed = await bcrypt.hash(password, Auth.SaltRounds);
     return hashed;
   }
 
+  //JWT TOKEN CREATION
   static CreateJWTToken(userId: string) {
     if (typeof userId != "string" || !Auth.secretKey)
       return new Error("UserId is not a string");

@@ -1,19 +1,19 @@
 {
   "name": "suli",
-  "version": "1.0.0",
-  "description": "api to teach classmates",
+  "version": "0.1",
+  "description": "EraseYourSocial backend API",
   "repository": {
     "type": "git",
-    "url": "classmateGrades"
+    "url": "EraseYourSocial"
   },
   "license": "ISC",
   "author": "Arnold Kocsis",
   "type": "module",
   "main": "index.ts",
   "scripts": {
-    "dev": "node --env-file=apis.local.env src/index.ts",
+    "dev": "node --env-file=.env src/index.ts",
     "build": "tsc",
-    "start": "node --env-file=apis.local.env dist/index.js"
+    "start": "node --env-file=.env dist/index.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
